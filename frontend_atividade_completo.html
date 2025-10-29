@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trabalho - Upload Múltiplo</title>
+    <title>Trabalho - Upload Múltiplo com JWT</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");
@@ -164,115 +164,163 @@
         color: #92400e;
         border-left-color: #fbbf24;
       }
+
+      .token-display {
+        background-color: #f3f4f6;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 15px;
+        word-break: break-all;
+        font-size: 0.85rem;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .button-group button {
+        flex: 1;
+      }
+
+      .user-info {
+        background-color: #f0f9ff;
+        padding: 12px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #0ea5e9;
+        color: #0369a1;
+        font-size: 0.9rem;
+      }
     </style>
   </head>
   <body>
+    <!-- SEÇÃO DE REGISTRO -->
     <form id="registerForm" action="/register" method="POST">
-      <div class="container" style="margin-bottom: 30px">
-        <h1>Registro de Usuário</h1>
+      <div class="container">
+        <h1>📝 Registro de Usuário</h1>
 
         <div class="form-group">
           <label for="username">Username:</label>
-          <input type="text" id="username" name="username" required />
+          <input
+            type="text"
+            id="username"
+            name="username"
+            placeholder="digite seu usuario"
+            required
+          />
         </div>
         <div class="form-group">
           <label for="email">Email:</label>
-          <input type="email" id="email" name="email" required />
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="seu@email.com"
+            required
+          />
         </div>
         <div class="form-group">
           <label for="password">Password:</label>
-          <input type="password" id="password" name="password" required />
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="digite sua senha"
+            required
+          />
         </div>
         <button type="submit">Registrar</button>
         <div id="registerMessageBox" class="message-box"></div>
       </div>
     </form>
+
+    <!-- SEÇÃO DE LOGIN -->
+    <form id="loginForm" action="/login" method="POST">
+      <div class="container">
+        <h1>🔐 Login</h1>
+
+        <div class="form-group">
+          <label for="loginUsername">Username:</label>
+          <input
+            type="text"
+            id="loginUsername"
+            name="loginUsername"
+            placeholder="digite seu usuario"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password:</label>
+          <input
+            type="password"
+            id="loginPassword"
+            name="loginPassword"
+            placeholder="digite sua senha"
+            required
+          />
+        </div>
+        <button type="submit">Entrar</button>
+        <div id="loginMessageBox" class="message-box"></div>
+
+        <div id="userInfoBox" class="user-info" style="display: none"></div>
+      </div>
+    </form>
+
     <div class="container">
-      <h1>Atividade: Upload Múltiplo</h1>
+      <h1>📤 Upload Múltiplo</h1>
       <p class="subtitle">
-        Implemente a lógica de envio de múltiplos arquivos para o servidor em
-        `http://localhost:3000/upload`.
+        Envie múltiplos arquivos para o servidor. Você precisa estar
+        autenticado!
       </p>
 
       <div class="form-group">
         <label for="arquivoInput">Arquivos para Upload:</label>
-        <!-- 🚨 OBRIGATÓRIO: Habilitar a seleção múltipla e definir o campo 'meusArquivos' -->
         <input
           type="file"
           id="arquivoInput"
           name="meusArquivos"
           multiple
           accept="image/png, image/jpeg"
+          disabled
         />
       </div>
 
-      <button id="enviarBtn">Enviar Arquivos</button>
-
+      <button id="enviarBtn" disabled>Enviar Arquivos</button>
       <div id="messageBox" class="message-box"></div>
     </div>
 
     <script>
+      // ===== VARIÁVEIS GLOBAIS =====
+      let tokenGlobal = null;
+      let usuarioLogado = null;
+
       const enviarBtn = document.getElementById("enviarBtn");
       const messageBox = document.getElementById("messageBox");
       const registerMessageBox = document.getElementById("registerMessageBox");
+      const loginMessageBox = document.getElementById("loginMessageBox");
       const arquivoInput = document.getElementById("arquivoInput");
-      const registerForm = document.querySelector("form[action='/register']");
+      const registerForm = document.getElementById("registerForm");
+      const loginForm = document.getElementById("loginForm");
+      const userInfoBox = document.getElementById("userInfoBox");
 
-      // Função para exibir mensagens de registro
+      // ===== FUNÇÕES DE UTILIDADE =====
       function exibirMensagemRegistro(mensagem, tipo) {
         registerMessageBox.textContent = mensagem;
         registerMessageBox.className = `message-box ${tipo}`;
         registerMessageBox.style.display = "block";
       }
 
-      // Listener do formulário de registro
-      registerForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-
-        const username = document.getElementById("username").value;
-        const email = document.getElementById("email").value;
-        const password = document.getElementById("password").value;
-
-        fetch("http://localhost:3000/register", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            username,
-            email,
-            password,
-          }),
-        })
-          .then((response) => {
-            return response.json().then((data) => ({ ok: response.ok, data }));
-          })
-          .then(({ ok, data }) => {
-            if (ok) {
-              exibirMensagemRegistro(
-                "Usuário cadastrado com sucesso! 🎉",
-                "success"
-              );
-              registerForm.reset();
-            } else {
-              exibirMensagemRegistro(
-                data.message || "Erro ao registrar usuário.",
-                "error"
-              );
-            }
-          })
-          .catch((error) => {
-            console.error("Erro ao registrar:", error);
-            exibirMensagemRegistro(
-              "Erro ao conectar com o servidor. Verifique se está rodando.",
-              "error"
-            );
-          });
-      });
-
-      enviarBtn.addEventListener("click", enviarArquivos);
-
-      // --- FUNÇÕES DE UTILIDADE (Já prontas) ---
+      function exibirMensagemLogin(mensagem, tipo) {
+        loginMessageBox.textContent = mensagem;
+        loginMessageBox.className = `message-box ${tipo}`;
+        loginMessageBox.style.display = "block";
+      }
 
       function exibirMensagem(mensagem, tipo) {
         messageBox.textContent = mensagem;
@@ -286,19 +334,126 @@
         messageBox.style.display = "none";
       }
 
-      // --- FUNÇÃO PRINCIPAL (A SER IMPLEMENTADA) ---
+      function atualizarEstadoUpload() {
+        if (tokenGlobal) {
+          enviarBtn.disabled = false;
+          arquivoInput.disabled = false;
+        } else {
+          enviarBtn.disabled = true;
+          arquivoInput.disabled = true;
+        }
+      }
+
+      // ===== LISTENER DO REGISTRO =====
+      registerForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const username = document.getElementById("username").value;
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+
+        fetch("http://localhost:3000/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ username, email, password }),
+        })
+          .then((response) => {
+            return response.json().then((data) => ({ ok: response.ok, data }));
+          })
+          .then(({ ok, data }) => {
+            if (ok) {
+              exibirMensagemRegistro(
+                "✅ Usuário cadastrado com sucesso! Agora faça login.",
+                "success"
+              );
+              registerForm.reset();
+            } else {
+              exibirMensagemRegistro(
+                data.message || "Erro ao registrar usuário.",
+                "error"
+              );
+            }
+          })
+          .catch((error) => {
+            console.error("Erro ao registrar:", error);
+            exibirMensagemRegistro(
+              "❌ Erro ao conectar com o servidor.",
+              "error"
+            );
+          });
+      });
+
+      // ===== LISTENER DO LOGIN =====
+      loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const username = document.getElementById("loginUsername").value;
+        const password = document.getElementById("loginPassword").value;
+
+        fetch("http://localhost:3000/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ username, password }),
+        })
+          .then((response) => {
+            return response.json().then((data) => ({
+              ok: response.ok,
+              data,
+              status: response.status,
+            }));
+          })
+          .then(({ ok, data, status }) => {
+            if (ok) {
+              tokenGlobal = data.token;
+              usuarioLogado = data.usuario;
+
+              exibirMensagemLogin(" Login realizado com sucesso!", "success");
+
+              userInfoBox.innerHTML = `<strong> Bem-vindo, ${data.usuario.username}!</strong><br>ID do Usuário: ${data.usuario.id} | Email: ${data.usuario.email}`;
+              userInfoBox.style.display = "block";
+
+              atualizarEstadoUpload();
+              loginForm.reset();
+            } else {
+              exibirMensagemLogin(
+                data.message || "Erro ao fazer login.",
+                "error"
+              );
+              userInfoBox.style.display = "none";
+            }
+          })
+          .catch((error) => {
+            console.error("Erro ao fazer login:", error);
+            exibirMensagemLogin("❌ Erro ao conectar com o servidor.", "error");
+          });
+      });
+
+      // ===== LISTENER DO UPLOAD =====
+      enviarBtn.addEventListener("click", enviarArquivos);
 
       async function enviarArquivos() {
         limparMensagem();
+
+        if (!tokenGlobal) {
+          exibirMensagem(
+            "❌ Você precisa estar autenticado para fazer upload.",
+            "error"
+          );
+          return;
+        }
+
         enviarBtn.disabled = true;
         enviarBtn.textContent = "Enviando...";
 
         try {
-          // 1. COLETAR ARQUIVOS
           const arquivos = arquivoInput.files;
 
           if (arquivos.length === 0) {
-            exibirMensagem("Nenhum arquivo selecionado.", "alert");
+            exibirMensagem("⚠️ Nenhum arquivo selecionado.", "alert");
             return;
           }
 
@@ -309,30 +464,34 @@
 
           const response = await fetch("http://localhost:3000/upload", {
             method: "POST",
+            headers: {
+              Authorization: `Bearer ${tokenGlobal}`,
+            },
             body: formData,
           });
 
           if (response.ok) {
             const data = await response.json();
-            exibirMensagem(
-              data.message || "Arquivos enviados com sucesso!",
-              "success"
-            );
+            exibirMensagem(`✅ ${data.message}`, "success");
+            arquivoInput.value = "";
           } else {
             const errorData = await response.json();
-            exibirMensagem(errorData.message || "Erro no upload.", "error");
+            exibirMensagem(
+              `❌ ${errorData.message || "Erro no upload."}`,
+              "error"
+            );
           }
         } catch (error) {
           console.error("Erro de requisição:", error);
-          exibirMensagem(
-            `Erro de conexão com o servidor. Verifique o console.`,
-            "error"
-          );
+          exibirMensagem("❌ Erro de conexão com o servidor.", "error");
         } finally {
           enviarBtn.disabled = false;
           enviarBtn.textContent = "Enviar Arquivos";
         }
       }
+
+      // Inicializar estado
+      atualizarEstadoUpload();
     </script>
   </body>
 </html>
