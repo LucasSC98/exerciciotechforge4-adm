@@ -176,10 +176,6 @@ app.post(
   upload.array("meusArquivos", 10),
   (req, res) => {
     try {
-      console.log(
-        `[UPLOAD] Usuário ID: ${req.userId} (${req.username}) realizou upload`
-      );
-
       if (!req.files || req.files.length === 0) {
         return res.status(400).json({ message: "Nenhum arquivo enviado." });
       }
