@@ -13,9 +13,22 @@ class UserModel {
       username: user.username,
       email: user.email,
       password: hashedPassword,
+      role: user.role || "user",
     };
     this.users.push(userWithHashedPassword);
     return userWithHashedPassword;
+  }
+
+  // add admin user for testing
+  addInitialAdmin() {
+    const hashed = bcrypt.hashSync("admin123", 10);
+    this.users.push({
+      id: this.nextId++,
+      username: "admin",
+      email: "admin@example.com",
+      password: hashed,
+      role: "admin",
+    });
   }
 
   findByUsername(username) {
